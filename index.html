@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>猪妞语音播放器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", "微软雅黑", sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background-color: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: white;
+            padding: 25px 20px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        .click-count {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+        
+        .content {
+            padding: 25px 30px;
+        }
+        
+        .button-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .audio-btn {
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: normal;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background-color: #f0f0f0;
+            color: #333;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+        
+        .audio-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .audio-btn:active {
+            transform: translateY(0);
+        }
+        
+        .mystery-btn {
+            background: linear-gradient(135deg, #8e2de2 0%, #4a00e0 100%);
+            color: white;
+            font-weight: bold;
+        }
+        
+        .control-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .stop-btn {
+            padding: 12px 25px;
+            background-color: #ff4757;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 150px;
+        }
+        
+        .stop-btn:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .stop-btn:not(:disabled):hover {
+            background-color: #ff3742;
+            transform: translateY(-2px);
+        }
+        
+        .status {
+            padding: 12px 20px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 16px;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+        
+        .status.ready {
+            background-color: #e3f2fd;
+            color: #1976d2;
+        }
+        
+        .status.loading {
+            background-color: #fff3e0;
+            color: #f57c00;
+        }
+        
+        .status.playing {
+            background-color: #e8f5e9;
+            color: #388e3c;
+        }
+        
+        .status.stopped {
+            background-color: #ffebee;
+            color: #d32f2f;
+        }
+        
+        .status.mystery {
+            background-color: #f3e5f5;
+            color: #7b1fa2;
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 15px;
+            font-size: 12px;
+            color: #777;
+            border-top: 1px solid #eee;
+        }
+        
+        .message-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            max-width: 300px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+        
+        .modal-content h2 {
+            margin-bottom: 15px;
+            color: #6a11cb;
+        }
+        
+        .modal-content p {
+            margin-bottom: 20px;
+            font-size: 16px;
+        }
+        
+        .modal-btn {
+            padding: 10px 20px;
+            background-color: #6a11cb;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        @media (max-width: 480px) {
+            .container {
+                border-radius: 15px;
+            }
+            
+            .content {
+                padding: 20px 15px;
+            }
+            
+            .header h1 {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>猪妞语音播放器</h1>
+            <div class="click-count">点击次数: <span id="clickCount">0</span></div>
+        </div>
+        
+        <div class="content">
+            <div class="button-grid">
+                <button class="audio-btn" data-audio="仙女下凡">仙女下凡</button>
+                <button class="audio-btn" data-audio="红包来了">红包来了</button>
+                <button class="audio-btn" data-audio="救命啊">救命啊</button>
+                <button class="audio-btn" data-audio="哇偶不错呦">哇偶不错呦</button>
+                <button class="audio-btn mystery-btn" data-audio="神秘歌曲">神秘歌曲</button>
+            </div>
+            
+            <div class="control-panel">
+                <button class="stop-btn" id="stopBtn" disabled>停止播放</button>
+                <div class="status ready" id="statusLabel">准备就绪</div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            网页版猪妞语音播放器 | 点击10次有惊喜
+        </div>
+    </div>
+    
+    <div class="message-modal" id="messageModal">
+        <div class="modal-content">
+            <h2>猪妞</h2>
+            <p>宝子你继续🙄💅</p>
+            <button class="modal-btn" id="closeModal">确定</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 音频URL列表
+            const audioUrls = {
+                "仙女下凡": "https://daileyu1221.github.io/DaiLeYu1221-s-Github-Flie-Repository/assets/Audio/%E4%BB%99%E5%A5%B3%E4%B8%8B%E5%87%A1.mp3",
+                "红包来了": "https://daileyu1221.github.io/DaiLeYu1221-s-Github-Flie-Repository/assets/Audio/%E7%BA%A2%E5%8C%85%E6%9D%A5%E4%BA%86.mp3",
+                "救命啊": "https://daileyu1221.github.io/DaiLeYu1221-s-Github-Flie-Repository/assets/Audio/%E6%95%91%E5%91%BD%E5%95%8A.mp3",
+                "哇偶不错呦": "https://daileyu1221.github.io/DaiLeYu1221-s-Github-Flie-Repository/assets/Audio/%E5%93%87%E5%81%B6%E4%B8%8D%E9%94%99%E5%93%9F.mp3",
+                "神秘歌曲": "https://daileyu1221.github.io/DaiLeYu1221-s-Github-Flie-Repository/assets/Audio/%E7%8C%AA%E5%A6%9E%E4%B8%8D%E5%8E%BB%E4%B8%8A%E8%AF%BE%EF%BC%8C%E6%88%91%E6%8B%BF%E7%BA%A2%E5%8C%85%E5%90%B8%E5%BC%95%E7%8C%AA%E5%A6%9E.mp3"
+            };
+            
+            // 获取DOM元素
+            const clickCountElement = document.getElementById('clickCount');
+            const statusLabel = document.getElementById('statusLabel');
+            const stopBtn = document.getElementById('stopBtn');
+            const messageModal = document.getElementById('messageModal');
+            const closeModalBtn = document.getElementById('closeModal');
+            const audioButtons = document.querySelectorAll('.audio-btn');
+            
+            // 状态变量
+            let clickCount = 0;
+            let isPlaying = false;
+            let currentAudio = null;
+            
+            // 为每个音频按钮添加点击事件
+            audioButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const audioName = this.getAttribute('data-audio');
+                    playAudio(audioName);
+                });
+            });
+            
+            // 停止按钮事件
+            stopBtn.addEventListener('click', stopAudio);
+            
+            // 关闭模态框事件
+            closeModalBtn.addEventListener('click', function() {
+                messageModal.style.display = 'none';
+            });
+            
+            // 播放音频函数
+            function playAudio(audioName) {
+                // 增加点击次数
+                clickCount++;
+                clickCountElement.textContent = clickCount;
+                
+                // 检查是否达到10次点击
+                if (clickCount === 10) {
+                    setTimeout(showMessage, 100);
+                }
+                
+                // 如果正在播放，先停止
+                if (isPlaying) {
+                    stopAudio();
+                }
+                
+                // 更新状态
+                if (audioName === "神秘歌曲") {
+                    statusLabel.textContent = "🎵 正在加载神秘歌曲... 🎵";
+                    statusLabel.className = "status mystery";
+                } else {
+                    statusLabel.textContent = `正在加载: ${audioName}...`;
+                    statusLabel.className = "status loading";
+                }
+                
+                // 创建音频对象
+                currentAudio = new Audio(audioUrls[audioName]);
+                
+                // 音频加载成功事件
+                currentAudio.addEventListener('canplaythrough', function() {
+                    if (audioName === "神秘歌曲") {
+                        statusLabel.textContent = "🎵 正在播放神秘歌曲 🎵";
+                        statusLabel.className = "status mystery";
+                    } else {
+                        statusLabel.textContent = `正在播放: ${audioName}`;
+                        statusLabel.className = "status playing";
+                    }
+                    
+                    isPlaying = true;
+                    stopBtn.disabled = false;
+                });
+                
+                // 音频播放结束事件
+                currentAudio.addEventListener('ended', function() {
+                    isPlaying = false;
+                    statusLabel.textContent = "播放完成";
+                    statusLabel.className = "status ready";
+                    stopBtn.disabled = true;
+                    currentAudio = null;
+                });
+                
+                // 音频错误事件
+                currentAudio.addEventListener('error', function() {
+                    statusLabel.textContent = "加载音频失败";
+                    statusLabel.className = "status stopped";
+                    stopBtn.disabled = true;
+                    currentAudio = null;
+                });
+                
+                // 开始播放
+                currentAudio.play().catch(error => {
+                    statusLabel.textContent = "播放音频失败";
+                    statusLabel.className = "status stopped";
+                    console.error("播放错误:", error);
+                });
+            }
+            
+            // 停止音频函数
+            function stopAudio() {
+                if (isPlaying && currentAudio) {
+                    currentAudio.pause();
+                    currentAudio.currentTime = 0;
+                    isPlaying = false;
+                    statusLabel.textContent = "已停止播放";
+                    statusLabel.className = "status stopped";
+                    stopBtn.disabled = true;
+                    currentAudio = null;
+                }
+            }
+            
+            // 显示消息函数
+            function showMessage() {
+                messageModal.style.display = 'flex';
+            }
+        });
+    </script>
+</body>
+</html>
